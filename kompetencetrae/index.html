@@ -10,14 +10,15 @@ input,select,button{background:#152c3a;color:inherit;border:1px solid #345162;pa
 @media(max-width:1150px){main{grid-template-columns:1fr}#cards{grid-template-columns:repeat(2,1fr)}}
 
 .item summary::-webkit-details-marker{display:none}details.item summary{list-style:none}summary:focus-visible,button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #9df2d7;outline-offset:3px;border-radius:7px}#cards{grid-template-columns:repeat(3,1fr)}main{display:block;margin-top:30px}#next{color:#c2d6e1}
-.ask{background:linear-gradient(#ff8a47,#ff6b2c);color:#1a0700;border-radius:14px;padding:18px 20px;margin-top:20px;display:grid;gap:4px}.ask small{color:inherit;font-weight:700;font-size:14px}.ask b{font-size:22px;line-height:1.25}
-@media(max-width:700px){body{padding:22px 18px}h1{font-size:30px}#cards{grid-template-columns:1fr;gap:10px}article{padding:14px 16px}details.item summary{grid-template-columns:1fr auto;gap:8px 12px}details.item summary .tag{order:2}details.item summary .next{grid-column:1/-1;order:3}.info{margin-left:0}input{width:100%;font-size:16px}button{min-height:40px}}
+.ask{background:linear-gradient(#ff8a47,#ff6b2c);color:#1a0700;border-radius:14px;padding:18px 20px;margin-top:20px;display:grid;gap:4px}.ask small{color:inherit;font-weight:700;font-size:14px}.ask b{font-size:22px;line-height:1.25}.ro{margin:18px 0 0;color:#a8bccb}#folk{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}#folk div{border-top:1px solid #345162;padding:10px 0 0;display:flex;gap:10px}#folk b{color:#7fe6d1;min-width:56px}#folk .venter b{color:#ffd299}main{margin-top:26px}#dek{margin-top:26px;border-top:1px solid #2a404e;padding-top:14px}#dek>summary{font-weight:600;font-size:17px}
+@media(max-width:700px){#folk{grid-template-columns:1fr;gap:0}#folk div{padding:8px 0}body{padding:22px 18px}h1{font-size:30px}#cards{grid-template-columns:1fr;gap:10px}article{padding:14px 16px}details.item summary{grid-template-columns:1fr auto;gap:8px 12px}details.item summary .tag{order:2}details.item summary .next{grid-column:1/-1;order:3}.info{margin-left:0}input{width:100%;font-size:16px}button{min-height:40px}}
 </style></head><body>
 <header><div><div id="brand">KOMPETENCETRÆET</div><h1>Projektoversigt</h1></div></header>
 <div id="stamp">Henter fra GitHub …</div><div role="status" id="error"></div>
-<div id="asks"></div><div id="cards"></div><div class="dim" id="scope" hidden>Emner på vejen til kursets prøver, som har øvelser. Tallene viser ikke, om emnet har undervisning. Kurserne overlapper.</div>
+<div id="asks"></div><section id="folk" aria-label="Hvem laver hvad lige nu"></section>
 <main><div class="line"><h2>Arbejdsplan</h2><input id="q" type="search" aria-label="Søg i arbejdsplan" placeholder="Søg emne eller ansvarlig"></div>
-<div id="filters" class="filters"></div><div id="summary"></div><div id="rows"></div></main>
+<div id="filters" class="filters"></div><div id="summary"></div><div id="rows"></div>
+<details id="dek"><summary>Emner med øvelser</summary><div id="cards"></div><div class="dim" id="scope" hidden>Emner på vejen til kursets prøver, som har øvelser. Tallene viser ikke, om emnet har undervisning. Kurserne overlapper.</div></details></main>
 <noscript><p>Siden kræver JavaScript. Du kan også læse <a href="https://github.com/gigasus/gigasus.github.io/issues/2">tabellen på GitHub</a>.</p></noscript>
 <script>
 'use strict';
@@ -32,10 +33,13 @@ function read(issue){
  const rows=cells.filter(c=>c.length>=6&&c[0]!=='Delprojekt').map(c=>c.slice(0,6)),courses=cells.filter(c=>c.length===3&&/^\d+$/.test(c[1])&&/^\d+$/.test(c[2])).map(([name,n,all])=>({name,n:+n,all:+all}));
  if(!rows.length)throw Error('tabel');
  const asks=cells.filter(c=>c.length===4&&['Beslutning','Spørgsmål'].includes(c[0])&&c[2]);
- return {rows,courses,asks,edited:issue.updated_at};
+ const folk=cells.filter(c=>c.length===3&&['Claude','Astra','Dot'].includes(c[0]));
+ return {rows,courses,asks,folk,edited:issue.updated_at};
 }
 function cards(){
- $('asks').replaceChildren(...(data.asks||[]).map(([kind,from,text])=>{const a=el('div','','ask');a.append(el('small',kind),el('b',text),el('span','Svar til '+(from||'Claude')));return a}));
+ $('folk').replaceChildren(...(data.folk||[]).map(([n,g,v])=>{const a=el('div','',v?'venter':'');a.append(el('b',n),el('span',v?'Venter på '+v:g));return a}));
+ if(!(data.asks||[]).length)$('asks').replaceChildren(el('p','Intet kræver dit svar.','ro'));
+ else $('asks').replaceChildren(...(data.asks||[]).map(([kind,from,text])=>{const a=el('div','','ask');a.append(el('small',kind),el('b',text),el('span','Svar til '+(from||'Claude')));return a}));
  document.title=((data.asks||[]).length?'Svar mangler · ':'')+'Kompetencetræet · Projektoversigt';
  $('cards').replaceChildren(...data.courses.map(c=>{const a=el('article'),bar=el('progress');bar.max=c.all;bar.value=c.n;bar.setAttribute('aria-label',c.name);
   a.append(el('b',c.name),el('br'),el('strong',c.n+' / '+c.all),bar,el('small',c.n<c.all?c.all-c.n+' emner mangler øvelser':'Alle emner har øvelser'));return a}));
