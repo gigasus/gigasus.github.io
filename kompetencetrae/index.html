@@ -28,7 +28,7 @@ let data=null,filter='Alle',busy=false,checked=0;
 // Tabellerne i GitHub-tråden. Kun tekst: intet derfra bliver til HTML.
 function read(issue){
  const cells=issue.body.split(/\r?\n/).filter(l=>l.startsWith('|')&&!l.startsWith('| ---')).map(l=>l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
- const rows=cells.filter(c=>c.length===6&&c[0]!=='Delprojekt'),courses=cells.filter(c=>c.length===3&&/^\d+$/.test(c[1])&&/^\d+$/.test(c[2])).map(([name,n,all])=>({name,n:+n,all:+all}));
+ const rows=cells.filter(c=>c.length>=6&&c[0]!=='Delprojekt').map(c=>c.slice(0,6)),courses=cells.filter(c=>c.length===3&&/^\d+$/.test(c[1])&&/^\d+$/.test(c[2])).map(([name,n,all])=>({name,n:+n,all:+all}));
  if(!rows.length)throw Error('tabel');
  return {rows,courses,edited:issue.updated_at};
 }
