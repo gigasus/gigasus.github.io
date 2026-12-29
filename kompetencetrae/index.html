@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0b141c">
+<title>Kompetencetræet · Projektoversigt</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1640px;padding:36px 4%;background:#0b141c;color:#eef6fa;font:15px/1.48 system-ui}a{color:#7fe6d1;text-decoration:none}a:hover{text-decoration:underline}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1{font-size:36px;letter-spacing:-1.6px;margin:6px 0}h2{font-size:20px;letter-spacing:-.4px;margin:0 0 12px}p{margin:6px 0}small,.dim,time{font-size:13px;color:#a8bccb}strong{font-variant-numeric:tabular-nums}#stamp{color:#74e9c3}#error{color:#ffcb83}#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0 12px}article,aside section{background:#12232e;border:1px solid #263d4c;border-radius:14px;padding:18px}article strong{font-size:29px;letter-spacing:-1px}progress{width:100%;height:9px;display:block;margin:10px 0 16px;accent-color:#69e4bc}progress::-webkit-progress-bar{background:#2b4553;border-radius:6px}progress::-webkit-progress-value{background:#66dfba;border-radius:6px}
+summary{cursor:pointer;color:#a6d8ff}ul{padding-left:18px;max-height:300px;overflow:auto}li{margin:6px 0}main{display:grid;grid-template-columns:minmax(0,1fr) 302px;gap:24px;margin-top:30px}aside section{margin-bottom:14px}aside a{display:block;color:#e3edf4}aside div,details.item{padding:14px 0;border-top:1px solid #2a404e}details.item summary{display:grid;grid-template-columns:104px 1.15fr 1.5fr;gap:14px;align-items:start;color:inherit}summary:hover b{color:#7fe6d1}details.item[open]{background:#10212d;padding:16px;border-radius:10px}summary small{display:block;margin-top:4px}summary .next{font-size:14px;color:#c2d6e1}.tag{border-radius:7px;background:#20384b;color:#a5d6ff;font-size:12px;padding:5px;text-align:center;font-weight:650}.wait{background:#443424;color:#ffd299}.active{background:#123e38;color:#8ef2d1}.idea{background:#362d50;color:#d9bdff}.info{margin:14px 0 0 118px}.info p{margin:10px 0}.info small{display:block;text-transform:uppercase;letter-spacing:1px;font-size:11px}
+input,select,button{background:#152c3a;color:inherit;border:1px solid #345162;padding:10px;border-radius:9px;font:inherit;cursor:pointer}input{width:200px;cursor:text}button[aria-pressed=true]{background:#9df2d7;color:#09221d}.filters{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}button{font-size:13px}#summary{padding:14px 0;color:#d3e2ea}#summary a{margin-right:15px}#brand{letter-spacing:2px;color:#7fe6d1;font-size:12px;font-weight:700}
+@media(max-width:1150px){main{grid-template-columns:1fr}#cards{grid-template-columns:repeat(2,1fr)}}
+
+.item summary::-webkit-details-marker{display:none}details.item summary{list-style:none}summary:focus-visible,button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #9df2d7;outline-offset:3px;border-radius:7px}#cards{grid-template-columns:repeat(3,1fr)}main{display:block;margin-top:30px}#next{color:#c2d6e1}
+@media(max-width:700px){body{padding:22px 18px}h1{font-size:30px}#cards{grid-template-columns:1fr;gap:10px}article{padding:14px 16px}details.item summary{grid-template-columns:1fr auto;gap:8px 12px}details.item summary .tag{order:2}details.item summary .next{grid-column:1/-1;order:3}.info{margin-left:0}input{width:100%;font-size:16px}button{min-height:40px}}
+</style></head><body>
+<header><div><div id="brand">KOMPETENCETRÆET</div><h1>Projektoversigt</h1></div></header>
+<div id="stamp">Henter fra GitHub …</div><div role="status" id="error"></div>
+<div id="cards"></div><div class="dim" id="scope" hidden>Emner på vejen til kursets prøver, som har øvelser. Tallene viser ikke, om emnet har undervisning. Kurserne overlapper.</div>
+<main><div class="line"><h2>Arbejdsplan</h2><input id="q" type="search" aria-label="Søg i arbejdsplan" placeholder="Søg emne eller ansvarlig"></div>
+<div id="filters" class="filters"></div><div id="summary"></div><div id="rows"></div></main>
+<noscript><p>Siden kræver JavaScript. Du kan også læse <a href="https://github.com/gigasus/gigasus.github.io/issues/2">tabellen på GitHub</a>.</p></noscript>
+<script>
+'use strict';
+const KILDE='https://api.github.com/repos/gigasus/gigasus.github.io/issues/2',HVERT=2*60000;
+const $=id=>document.getElementById(id);
+function el(tag,txt='',cls=''){const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=txt;return e}
+const date=t=>new Date(t).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+let data=null,filter='Alle',busy=false,checked=0;
+// Tabellerne i GitHub-tråden. Kun tekst: intet derfra bliver til HTML.
+function read(issue){
+ const cells=issue.body.split(/\r?\n/).filter(l=>l.startsWith('|')&&!l.startsWith('| ---')).map(l=>l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+ const rows=cells.filter(c=>c.length===6&&c[0]!=='Delprojekt'),courses=cells.filter(c=>c.length===3&&/^\d+$/.test(c[1])&&/^\d+$/.test(c[2])).map(([name,n,all])=>({name,n:+n,all:+all}));
+ if(!rows.length)throw Error('tabel');
+ return {rows,courses,edited:issue.updated_at};
+}
+function cards(){
+ $('cards').replaceChildren(...data.courses.map(c=>{const a=el('article'),bar=el('progress');bar.max=c.all;bar.value=c.n;bar.setAttribute('aria-label',c.name);
+  a.append(el('b',c.name),el('br'),el('strong',c.n+' / '+c.all),bar,el('small',c.n<c.all?c.all-c.n+' emner mangler øvelser':'Alle emner har øvelser'));return a}));
+ $('scope').hidden=!data.courses.length;
+}
+function plan(){
+ const list=$('rows'),opened=new Set([...list.querySelectorAll('details[open]')].map(e=>e.dataset.name)),items=data.rows,q=$('q').value.trim().toLowerCase();
+ const states=['Alle',...new Set(items.map(r=>r[1]))];if(!states.includes(filter))filter='Alle';
+ const had=document.activeElement?.dataset?.filter;
+ $('filters').replaceChildren(...states.map(x=>{const b=el('button',x+' '+items.filter(r=>x==='Alle'||x===r[1]).length);b.type='button';b.dataset.filter=x;b.setAttribute('aria-pressed',String(x===filter));b.onclick=()=>{filter=x;plan()};return b}));
+ if(had)[...$('filters').children].find(b=>b.dataset.filter===had)?.focus();
+ const show=items.filter(r=>(filter==='Alle'||r[1]===filter)&&r.join(' ').toLowerCase().includes(q));
+ $('summary').textContent=show.length?show.length+(show.length===1?' delprojekt':' delprojekter')+'. Tryk på et for at se, hvad der mangler og hvorfor.':'Ingen delprojekter passer til søgningen.';
+ list.replaceChildren(...show.map(([name,state,owner,done,why,next])=>{
+  const d=el('details','','item'),s=el('summary'),h=el('span'),more=el('div','','info');
+  d.dataset.name=name;d.open=opened.has(name);h.append(el('b',name),el('small',owner));
+  s.append(el('span',state,'tag '+({'Afventer':'wait','I arbejde':'active','Ønskeliste':'idea'}[state]||'')),h,el('span',state==='Afventer'?why:next,'next'));
+  for(const [t,v] of [['Opnået',done],['Mangler og årsag',why],['Næste skridt',next]]){const p=el('p');p.append(el('small',t),v);more.append(p)}
+  d.append(s,more);return d}));
+}
+function stamp(ok){
+ $('stamp').textContent=data?'Status fra holdet '+date(data.edited)+(checked?' · Hentet '+date(checked):''):'Ingen data endnu';
+ $('error').textContent=ok?'':data?'Kan ikke hente nyt lige nu. Det viste kan være forældet. Prøver igen om to minutter.':'Kan ikke hente status lige nu. Prøver igen om to minutter.';
+}
+async function refresh(){
+ if(busy||document.hidden)return;busy=true;
+ try{
+  const res=await fetch(KILDE,{headers:{Accept:'application/vnd.github+json'},cache:'no-cache'});if(!res.ok)throw Error(res.status);
+  data=read(await res.json());checked=Date.now();
+  try{localStorage.setItem('kt-status',JSON.stringify({data,checked}))}catch{}
+  cards();plan();stamp(true);
+ }catch{stamp(false)}finally{busy=false}
+}
+try{const g=JSON.parse(localStorage.getItem('kt-status'));if(g?.data?.rows){data=g.data;checked=g.checked;cards();plan();stamp(true)}}catch{}
+$('q').oninput=()=>{if(data)plan()};
+refresh();setInterval(refresh,HVERT);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-checked>60000)refresh()});
+</script></body></html>

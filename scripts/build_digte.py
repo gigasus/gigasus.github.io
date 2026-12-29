@@ -118,7 +118,7 @@ def build(output):
     for name in ['index.html', 'robots.txt', 'sitemap.xml', 'CNAME']:
         if (ROOT / name).exists():
             shutil.copy2(ROOT / name, output / name)
-    for name in ['images', 'biografi', 'bare-ord']:
+    for name in ['images', 'biografi', 'bare-ord', 'kompetencetrae']:
         if (ROOT / name).exists():
             shutil.copytree(ROOT / name, output / name, dirs_exist_ok=True)
     target = output / 'digte'
