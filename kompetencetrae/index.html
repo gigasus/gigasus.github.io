@@ -22,7 +22,9 @@ input,select,button{background:#152c3a;color:inherit;border:1px solid #345162;pa
 <noscript><p>Siden kræver JavaScript. Du kan også læse <a href="https://github.com/gigasus/gigasus.github.io/issues/2">tabellen på GitHub</a>.</p></noscript>
 <script>
 'use strict';
-const KILDE='https://api.github.com/repos/gigasus/gigasus.github.io/issues/2',HVERT=2*60000;
+// status.json laves af GitHub, hver gang tråden med tabellen rettes. API'et bruges kun, hvis filen mangler.
+const KILDER=['status.json','https://api.github.com/repos/gigasus/gigasus.github.io/issues/2'],HVERT=60000;
+async function hent(){for(const k of KILDER)try{const r=await fetch(k,{cache:'no-cache'});if(r.ok)return await r.json()}catch{}throw Error('net')}
 const $=id=>document.getElementById(id);
 function el(tag,txt='',cls=''){const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=txt;return e}
 const date=t=>new Date(t).toLocaleString('da-DK',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -62,13 +64,12 @@ function plan(){
 }
 function stamp(ok){
  $('stamp').textContent=data?'Status fra holdet '+date(data.edited)+(checked?' · Hentet '+date(checked):''):'Ingen data endnu';
- $('error').textContent=ok?'':data?'Kan ikke hente nyt lige nu. Det viste kan være forældet. Prøver igen om to minutter.':'Kan ikke hente status lige nu. Prøver igen om to minutter.';
+ $('error').textContent=ok?'':data?'Kan ikke hente nyt lige nu. Det viste kan være forældet. Prøver igen om et minut.':'Kan ikke hente status lige nu. Prøver igen om et minut.';
 }
 async function refresh(){
  if(busy||document.hidden)return;busy=true;
  try{
-  const res=await fetch(KILDE,{headers:{Accept:'application/vnd.github+json'},cache:'no-cache'});if(!res.ok)throw Error(res.status);
-  data=read(await res.json());checked=Date.now();
+  data=read(await hent());checked=Date.now();
   try{localStorage.setItem('kt-status',JSON.stringify({data,checked}))}catch{}
   cards();plan();stamp(true);
  }catch{stamp(false)}finally{busy=false}

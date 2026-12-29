@@ -2,6 +2,8 @@ name: Byg og udgiv Solstorm
 on:
   push:
     branches: [main]
+  issues:
+    types: [edited]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,8 +12,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    # Kun den tråd, der er kilde til projektoversigten. Andres tråde må ikke starte en udgivelse.
+    if: github.event_name != 'issues' || github.event.issue.number == 2
     permissions:
       contents: read
+      issues: read
       pages: read
     runs-on: ubuntu-latest
     steps:
@@ -22,6 +27,12 @@ jobs:
         run: python3 scripts/test_build_digte.py
       - name: Byg digte og hjemmeside
         run: python3 scripts/build_digte.py --output _site
+      - name: Hent status til projektoversigten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/issues/2 --jq '{body, updated_at}' > _site/kompetencetrae/status.json
+          python3 -c "import json;d=json.load(open('_site/kompetencetrae/status.json'));assert '| Delprojekt |' in d['body'] and d['updated_at']"
       - name: Pak hjemmeside
         uses: actions/upload-pages-artifact@v4
         with:
