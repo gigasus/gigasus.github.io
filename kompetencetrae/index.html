@@ -44,7 +44,7 @@ function cards(){
  else $('asks').replaceChildren(...(data.asks||[]).map(([kind,from,text])=>{const a=el('div','','ask');a.append(el('small',kind),el('b',text),el('span','Svar til '+(from||'Claude')));return a}));
  document.title=((data.asks||[]).length?'Svar mangler · ':'')+'Kompetencetræet · Projektoversigt';
  $('cards').replaceChildren(...data.courses.map(c=>{const a=el('article'),bar=el('progress');bar.max=c.all;bar.value=c.n;bar.setAttribute('aria-label',c.name);
-  a.append(el('b',c.name),el('br'),el('strong',c.n+' / '+c.all),bar,el('small',c.n<c.all?c.all-c.n+' emner mangler øvelser':'Alle emner har øvelser'));return a}));
+  a.append(el('b',c.name),el('br'),el('strong',c.n+' / '+c.all),bar,el('small',c.n<c.all?c.all-c.n+' emner mangler':'Alle emner er klar'));return a}));
  $('scope').hidden=!data.courses.length;
 }
 function plan(){
