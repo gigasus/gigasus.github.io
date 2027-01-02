@@ -35,7 +35,7 @@ function read(issue){
  const rows=cells.filter(c=>c.length>=6&&c[0]!=='Delprojekt').map(c=>c.slice(0,6)),courses=cells.filter(c=>c.length===3&&/^\d+$/.test(c[1])&&/^\d+$/.test(c[2])).map(([name,n,all])=>({name,n:+n,all:+all}));
  if(!rows.length)throw Error('tabel');
  const asks=cells.filter(c=>c.length===4&&['Beslutning','Spørgsmål'].includes(c[0])&&c[2]);
- const folk=cells.filter(c=>c.length===3&&['Claude','Astra','Dot'].includes(c[0]));
+ const folk=cells.filter(c=>c.length===3&&['Claude','Astra','Dot','Sol','Sonnet','Gemma'].includes(c[0]));
  return {rows,courses,asks,folk,edited:issue.updated_at};
 }
 function cards(){
